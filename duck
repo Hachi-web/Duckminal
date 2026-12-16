@@ -1,0 +1,157 @@
+#!/usr/bin/env bash
+
+CONFIG_DIR="$HOME/.config/duckminal"
+ENV_FILE="$CONFIG_DIR/.env"
+
+if [ ! -f "$ENV_FILE" ]; then
+    mkdir -p "$CONFIG_DIR"
+    echo "DUCKDUCKUSE=0" > "$ENV_FILE"
+fi
+
+set -a && source "$ENV_FILE" && set +a
+
+action="$1"
+duckDuckUse=$DUCKDUCKUSE
+shift
+
+case "$action" in
+    newFolder)
+        mkdir "$*"
+        echo duck
+        ;;
+    newFile)
+        touch "$*"
+        echo duck
+        ;;
+    date)
+        date
+        echo duck
+        ;;
+    moveFs)
+        mv "$1" "$2"
+        echo duck
+        ;;
+    deleteFile)
+        rm -i "$*"
+        echo duck
+        ;;
+    deleteFolder)
+        rm -r -i "$*"
+        echo duck
+        ;;
+    renameFs)
+        mv "$1" "$2"
+        echo duck
+        ;;
+    goTo)
+        cd "$*"
+        echo duck
+        ;;
+    getDateFs)
+        date -r "$*" "+%Y-%m-%d %H:%M:%S"
+        echo duck
+        ;;
+    getFs)
+        ls -p | grep -v /
+        echo duck
+        ;;
+    home)
+        cd
+        echo duck
+        ;;
+    contributions)
+        echo "Contributions: "
+        echo "  - Grégoire Leguay"
+        echo "  - report issues in github please"
+        echo "  - Not made by Chuck Norris, but he would have done it better"
+        echo "  - Not made by DuckDuckGo, but it is a good search engine"
+        echo "  - absolutely not made by a duck sorry"
+        echo duck
+        ;;
+    venerate)
+        echo "  - Grégoire Leguay"
+        echo "  - King of Ducks"
+        echo "  - Gods of Ducks"
+        echo "  - Duck Duck Goose"
+        echo "  - DuckDuckGo"
+        echo "  - DuckTales"
+        echo "  - Duck Hunt"
+        echo "  - Duck Sauce"
+        echo "  - Duck Dynasty"
+        echo "  - Duck Dodgers"
+        echo "  - Duck Soup"
+        echo "  - Duck and Cover"
+        echo "  - Duckally spies"
+        echo "  - Duckling"
+        echo "  - Ducky clicker"
+        echo "  - and all of duckLady, DuckBaby, DuckSenior, DuckMan and DuckSuperman"
+        echo duck
+        ;;
+    duck)
+        echo "why do you write two times duck (but the Ducknasty always win)"
+        echo more Ducks
+        ;;
+    duckDuckGame)
+        echo "Welcome to Duck Duck Game"
+        sleep 1.5
+        echo "You have to choose between Duck, Qwack and Goose"
+        sleep 2
+        echo "If you choose the same as the computer, you win"
+        sleep 2
+        echo "If you choose different, you lose"
+        sleep 1.5
+        echo "Choose your option (duck, qwack, goose):"
+        read user_choice
+        computer_choice=$(( RANDOM % 3 ))
+        case $computer_choice in
+            0)
+                computer_choice="duck"
+                    ;;
+            1)
+                computer_choice="qwack"
+                    ;;
+            2)
+                computer_choice="goose"
+                    ;;
+        esac
+        echo "Computer chose: $computer_choice"
+        sleep 1
+        if [ "$user_choice" == "$computer_choice" ]; then
+            echo "You win!"
+            sleep 1
+        else
+            echo "You lose!"
+            sleep 1
+        fi
+        echo duck
+        ;;
+
+    duckDuckUse)
+        duckDuckUse=$((duckDuckUse + 1))
+        ;;
+
+    test)
+        ./duck test
+        ;;
+
+    clear)
+        echo "What is the duckPassword ?"
+        read duckPassword
+        if [ "$duckPassword" == "Canard duck password and Grégoire no command clear and amanzing eat croissant yes i am French eh oui haha" ]; then
+            duckDuckUse=0
+            echo "DUCKDUCKUSE=$duckDuckUse" > "$ENV_FILE"
+        else
+            echo "Not good password"
+        fi
+        echo duck
+        ;;
+
+    *)
+
+        echo "No command found : $action"
+        echo "your duckDuckUse is : $duckDuckUse"
+        ;;
+
+esac
+duckDuckUse=$((duckDuckUse + 1))
+echo "DUCKDUCKUSE=$duckDuckUse" > "$ENV_FILE"
