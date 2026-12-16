@@ -120,7 +120,7 @@ rm -r ~/.config/duckminal
 If you installed with the one-liner and no longer have the repository, run:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/YOUR_USER/YOUR_REPO/main/install.sh | bash -s -- --uninstall
+curl -fsSL https://raw.githubusercontent.com/Hachi-web/Duckminal/main/install.sh | bash -s -- --uninstall
 ```
 
 ## Requirements

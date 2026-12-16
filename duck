@@ -137,7 +137,7 @@ case "$action" in
     clear)
         echo "What is the duckPassword ?"
         read duckPassword
-        if [ "$duckPassword" == "Canard duck password and Grégoire no command clear and amanzing eat croissant yes i am French eh oui haha" ]; then
+        if [ "$duckPassword" == "password" ]; then
             duckDuckUse=0
             echo "DUCKDUCKUSE=$duckDuckUse" > "$ENV_FILE"
         else
