@@ -2,7 +2,7 @@
 
 CONFIG_DIR="$HOME/.config/duckminal"
 ENV_FILE="$CONFIG_DIR/.env"
-VERSION="1.2.0"
+VERSION="1.1.3"
 
 duckPasswordIfNotExist() {
     echo "Enter the duckPassword (default: password):"
