@@ -56,7 +56,7 @@ run() {
 
 action="$1"
 duckPassword=${DUCKPASSWORD-password}
-duckPassword=$DUCKPASSWORD
+duckDuckUse=$DUCKDUCKUSE
 shift
 
 case "$action" in
