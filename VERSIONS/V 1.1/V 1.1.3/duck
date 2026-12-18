@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 
+status=0
 CONFIG_DIR="$HOME/.config/duckminal"
 ENV_FILE="$CONFIG_DIR/.env"
-VERSION="1.1.2"
+VERSION="1.1.3"
 
 duckPasswordIfNotExist() {
     echo "Enter the duckPassword (default: password):"
@@ -14,8 +15,7 @@ duckPasswordIfNotExist() {
 
 if [ ! -f "$ENV_FILE" ]; then
     mkdir -p "$CONFIG_DIR"
-    echo "DUCKDUCKUSE=0" >> "$ENV_FILE"
-    echo "DUCKPASSWORD=$(/bin/echo -n "$duckPasswordIfNotExist")" >> "$ENV_FILE"
+    printf 'DUCKDUCKUSE=0\nDUCKPASSWORD=%q\n' "password" > "$ENV_FILE"
 fi
 
 set -a && source "$ENV_FILE" && set +a
@@ -83,10 +83,8 @@ case "$action" in
         ;;
      goTo)
         run cd "$*"
-        echo duck
         if [ -d "$*" ]; then
             changeDir "$(cd -- "$*" && pwd)"
-            echo duck
         else
             echo "No such folder: $*"
         fi
@@ -185,7 +183,6 @@ case "$action" in
         read newDuckPassword
         if [ "$newDuckPassword" == "$duckPassword" ]; then
             duckDuckUse=-1
-            run echo "DUCKDUCKUSE=$duckDuckUse" >> "$ENV_FILE"
         else
             echo "Not good password"
         fi
@@ -197,17 +194,18 @@ case "$action" in
         if [ "$oldDuckPassword" == "$duckPassword" ]; then
             echo "What is the new duckPassword ?"
             read newDuckPassword
-            run echo "DUCKPASSWORD='$newDuckPassword'" >> "$ENV_FILE"
+            duckPassword="$newDuckPassword"
             echo "duckPassword changed successfully"
         else
             echo "Not good password"
         fi
         ;;
 
-    develop)
+    devlop)
         echo "developpement made by Grégoire Leguay"
         echo "Contact us : canardteamdev@gmail.com"
         echo "Or by github : Hachi-web"
+        ;;
 
     *)
 
@@ -220,4 +218,5 @@ esac
 echo duck
 duckDuckUse=$((duckDuckUse + 1))
 echo "DUCKDUCKUSE=$duckDuckUse" >> "$ENV_FILE"
-exit "${testFailed:-0}"
+exit "$status"
+saveEnv
