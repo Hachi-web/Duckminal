@@ -217,6 +217,5 @@ case "$action" in
 esac
 echo duck
 duckDuckUse=$((duckDuckUse + 1))
-echo "DUCKDUCKUSE=$duckDuckUse" >> "$ENV_FILE"
-exit "$status"
 saveEnv
+exit "$status"
