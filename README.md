@@ -130,14 +130,6 @@ If you type a command that doesn't exist, `duck` tells you so, shows your counte
 | `duck contributions` | Who made this (and who didn't) |
 | `duck devlop` | Who develops Duckminal and how to reach the team |
 
-## Known issues
-
-- **This version does not run.** Syntax error at line 212: the `devlop` command is missing its closing `;;`. Adding `;;` after its last `echo` fixes it.
-- **The config is reset at every command (even once that is fixed).** The "create the config if it doesn't exist" test is commented out, so each run appends `DUCKDUCKUSE=0` and an empty `DUCKPASSWORD=`. Result: the counter goes back to 0, `password` is rejected, an empty password is accepted, and `duck changePassword` is forgotten by the next command.
-- **No password prompt on first run.** The function meant to ask for one (`duckPasswordIfNotExist`) is never called.
-- **Wrong version number.** The script says `VERSION=1.2.0`, and prints it for unknown commands.
-- The issues of 1.1.2 (counter that doesn't count, `goTo` with relative paths, growing config file, apostrophe in a password) still apply.
-
 ## Uninstall
 
 ```bash
