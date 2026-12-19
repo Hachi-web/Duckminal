@@ -1,4 +1,4 @@
-# 🦆 Duckminal v1.1.3
+# 🦆 Duckminal v1.2.0
 
 The README.md and install.sh files were written by an AI because the developer doesn't know how to write them.
 
@@ -10,13 +10,20 @@ Create files and folders, move things around, play a game of Duck Duck Goose, an
 
 Project page: [github.com/Hachi-web/Duckminal](https://github.com/Hachi-web/Duckminal)
 
-## What's new in 1.1.3
+## What's new in 1.2.0
 
-Changes since 1.1.2:
+Changes since 1.1.3:
 
-- **`duck devlop`** shows who develops Duckminal and how to reach the team.
-- **`duck venerate`** now ends with the contact address.
-- **`duck test`** runs 1,000,000 computations and no longer depends on `perl` for its timer: it uses the nanoseconds of `date` when available, then `perl`, then whole seconds. `bc` is still needed.
+- **`duck help`** lists every command.
+- **`duck update`** downloads the latest `duck` from the repository and replaces the installed one. The downloaded file is checked first; if anything fails, nothing is changed, and your counter and password are kept.
+- **`duck version`** prints the version.
+- **The usage counter works again**: it is read at every call, and the config file is rewritten instead of growing at each call.
+- **`duck changePassword`** really saves the new password, and special characters in it are now safe.
+- **`duck clear`** really resets the counter to 0.
+- **Exit codes**: a command that fails now makes `duck` exit with an error code.
+- If the config file doesn't exist when `duck` runs, it asks you to choose the duckPassword (press Enter to keep `password`).
+
+Older versions are kept in the [`VERSIONS`](VERSIONS) folder.
 
 ## Install
 
@@ -102,7 +109,7 @@ Every command ends with a **duck**.
 
 ### Counter and password
 
-`~/.config/duckminal/.env` holds two values: `DUCKDUCKUSE` (the usage counter) and `DUCKPASSWORD` (the duckPassword, `password` by default).
+`~/.config/duckminal/.env` holds two values: `DUCKDUCKUSE` (the usage counter) and `DUCKPASSWORD` (the duckPassword, `password` by default; if the file doesn't exist when `duck` first runs, it asks you to choose one).
 
 | Command | Description |
 | --- | --- |
@@ -118,6 +125,9 @@ If you type a command that doesn't exist, `duck` tells you so, shows your counte
 
 | Command | Description |
 | --- | --- |
+| `duck help` | List every command |
+| `duck version` | Show the version of Duckminal |
+| `duck update` | Download the latest `duck` from the repository (`DUCK_URL` to change the source) and replace the installed one. The file is checked first (bash script, valid syntax); if anything fails, nothing is changed. Your counter and your duckPassword are kept. |
 | `duck test` | A small CPU benchmark: runs 1,000,000 random-number computations and prints how long it took. Needs `bc` (the timer uses `date`, or `perl` when `date` has no nanoseconds). |
 
 ### For fun

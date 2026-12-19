@@ -3,7 +3,7 @@
 status=0
 CONFIG_DIR="$HOME/.config/duckminal"
 ENV_FILE="$CONFIG_DIR/.env"
-VERSION="1.1.3"
+VERSION="1.2.0"
 
 duckPasswordIfNotExist() {
     echo "Enter the duckPassword (default: password):"
@@ -14,8 +14,8 @@ duckPasswordIfNotExist() {
 }
 
 if [ ! -f "$ENV_FILE" ]; then
-    mkdir -p "$CONFIG_DIR"
-    printf 'DUCKDUCKUSE=0\nDUCKPASSWORD=%q\n' "password" > "$ENV_FILE"
+    duckPasswordIfNotExist
+    printf 'DUCKDUCKUSE=0\nDUCKPASSWORD=%q\n' "$inputPassword" > "$ENV_FILE"
 fi
 
 set -a && source "$ENV_FILE" && set +a
@@ -206,6 +206,85 @@ case "$action" in
         echo "Contact us : canardteamdev@gmail.com"
         echo "Or by github : Hachi-web"
         ;;
+    
+    version)
+        echo "VERSION= $VERSION"
+        ;;
+    
+    help)
+        echo "Duckminal v$VERSION - usage: duck <command> [arguments]"
+        echo
+        echo "Files and folders:"
+        echo "  newFolder <name>            Create a folder"
+        echo "  newFile <name>              Create an empty file"
+        echo "  moveFs <source> <dest>      Move a file or folder"
+        echo "  renameFs <old> <new>        Rename a file or folder"
+        echo "  deleteFile <file>           Delete a file (asks for confirmation)"
+        echo "  deleteFolder <folder>       Delete a folder (asks for confirmation)"
+        echo "  getFs                       List the files of the current directory"
+        echo "  getDateFs <file>            Last modification date of a file"
+        echo "  date                        Show the current date"
+        echo "  goTo <folder>               Go to a folder"
+        echo "  home                        Go to your home folder"
+        echo
+        echo "Counter and password:"
+        echo "  duckDuckUse                 Show the usage counter"
+        echo "  clear                       Reset the counter (needs the duckPassword)"
+        echo "  changePassword              Change the duckPassword"
+        echo
+        echo "Maintenance:"
+        echo "  help                        Show this help"
+        echo "  update                      Update duck from the repository"
+        echo "  test                        Small CPU benchmark (needs bc)"
+        echo "  devlop                      Who develops Duckminal"
+        echo
+        echo "For fun:"
+        echo "  duckDuckGame                Duck, Qwack or Goose"
+        echo "  duck                        Why do you write two times duck?"
+        echo "  venerate                    Pay respect to the great ducks"
+        echo "  contributions               Who made this (and who didn't)"
+        ;;
+
+    update)
+        updateUrl="${DUCK_URL:-https://raw.githubusercontent.com/Hachi-web/Duckminal/main/duck}"
+        selfPath="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/$(basename -- "${BASH_SOURCE[0]}")"
+        if [ ! -w "$(dirname -- "$selfPath")" ]; then
+            echo "Can't write in $(dirname -- "$selfPath"): update aborted."
+            status=1
+        else
+            updateTmp="$(mktemp "$(dirname -- "$selfPath")/.duck.XXXXXX")"
+            echo "Checking $updateUrl"
+            if command -v curl >/dev/null 2>&1; then
+                curl -fsSL "$updateUrl" -o "$updateTmp"
+            elif command -v wget >/dev/null 2>&1; then
+                wget -qO "$updateTmp" "$updateUrl"
+            else
+                echo "Neither curl nor wget is available."
+                false
+            fi
+            if [ $? -ne 0 ] || [ ! -s "$updateTmp" ]; then
+                echo "Download failed: nothing was changed."
+                rm -f "$updateTmp"
+                status=1
+            elif ! head -n 1 "$updateTmp" | grep -q '^#!.*bash' || ! bash -n "$updateTmp" 2>/dev/null; then
+                echo "The downloaded file is not a valid duck script: nothing was changed."
+                rm -f "$updateTmp"
+                status=1
+            else
+                newVersion="$(grep -m1 '^VERSION=' "$updateTmp" | cut -d'"' -f2)"
+                if cmp -s "$updateTmp" "$selfPath"; then
+                    echo "Already up to date (v$VERSION)."
+                    rm -f "$updateTmp"
+                else
+                    chmod 755 "$updateTmp"
+                    mv -f "$updateTmp" "$selfPath"
+                    echo "Updated: v$VERSION -> v${newVersion:-?}"
+                    echo "Your counter and your duckPassword were kept."
+                fi
+            fi
+        fi
+        ;;
+
 
     *)
 
