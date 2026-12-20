@@ -3,7 +3,7 @@
 status=0
 CONFIG_DIR="$HOME/.config/duckminal"
 ENV_FILE="$CONFIG_DIR/.env"
-VERSION="1.2.1"
+VERSION="1.2.2"
 
 duckPasswordIfNotExist() {
     echo "Enter the duckPassword (default: password):"
@@ -342,3 +342,4 @@ if { [ "$status" -eq 0 ] || [ "$status" -eq 2 ]; } && [ "$action" != "clear" ] &
 fi
 saveEnv || status=1
 exit "$status"
+echo test
