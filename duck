@@ -32,19 +32,6 @@ if [[ ! "${DUCKDUCKUSE:-}" =~ ^[0-9]+$ ]]; then
     DUCKDUCKUSE=0
 fi
 
-getDateFloat() {
-    if date +%N 2>/dev/null | grep -q '^[0-9]'; then
-        date +%s.%N
-    elif command -v perl >/dev/null 2>&1; then
-        perl -MTime::HiRes=time -e 'printf "%.6f\n", time'
-    else
-        date +%s
-    fi
-}
-
-
-
-
 saveEnv() {
     mkdir -p "$CONFIG_DIR" || return 1
     local tmp
@@ -199,18 +186,73 @@ case "$action" in
         ;;
 
     test)
-        if ! command -v bc >/dev/null 2>&1; then
-            echo "The 'bc' command is required for duck test."
+        test_dir="$(mktemp -d)"
+        if [ -z "$test_dir" ]; then
+            echo "Could not create temporary test directory." >&2
             status=1
         else
-        echo "Starting test... " 
-        startTime=$(getDateFloat)
-        for i in {1..1000000}; do
-            result=$(( RANDOM + RANDOM * RANDOM / (RANDOM + 1) ))
-        done
-        endTime=$(getDateFloat)
-        elapsedTime=$(echo "$endTime - $startTime" | bc)
-        echo "Test completed in $elapsedTime seconds."
+        test_home="$test_dir/home"
+        test_work="$test_dir/work"
+        trap 'rm -rf -- "$test_dir"' EXIT
+        test_script="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/$(basename -- "${BASH_SOURCE[0]}")"
+        mkdir -p "$test_home/.config/duckminal" "$test_work"
+        printf 'DUCKDUCKUSE=0\nDUCKPASSWORD=test-password\n' > "$test_home/.config/duckminal/.env"
+        test_passed=0
+        test_failed=0
+
+        test_check() {
+            local label="$1"
+            shift
+            if "$@"; then
+                printf 'PASS: %s\n' "$label"
+                test_passed=$((test_passed + 1))
+            else
+                printf 'FAIL: %s\n' "$label"
+                test_failed=$((test_failed + 1))
+            fi
+        }
+
+        test_run() {
+            (cd "$test_work" && HOME="$test_home" bash "$test_script" "$@") >/dev/null 2>&1
+        }
+
+        test_status() {
+            local expected="$1"
+            shift
+            test_run "$@"
+            [ "$?" -eq "$expected" ]
+        }
+
+        test_password_status() {
+            local expected="$1" input="$2" action="$3"
+            printf '%s\n' "$input" | (cd "$test_work" && HOME="$test_home" bash "$test_script" "$action") >/dev/null 2>&1
+            [ "$?" -eq "$expected" ]
+        }
+
+        test_clear_resets_counter() {
+            test_password_status 0 test-password clear \
+                && grep -q '^DUCKDUCKUSE=0$' "$test_home/.config/duckminal/.env"
+        }
+
+        echo "Running Duckminal self-tests in a temporary directory..."
+        test_check "Bash syntax" bash -n "$test_script"
+        test_check "create folder with spaces" test_run newFolder "folder with spaces"
+        test_check "folder exists" test -d "$test_work/folder with spaces"
+        test_check "create file with spaces" test_run newFile "file with spaces.txt"
+        test_check "file exists" test -f "$test_work/file with spaces.txt"
+        test_check "move file into folder" test_run moveFs "file with spaces.txt" "folder with spaces/file.txt"
+        test_check "moved file exists" test -f "$test_work/folder with spaces/file.txt"
+        test_check "rename file" test_run renameFs "folder with spaces/file.txt" "folder with spaces/renamed.txt"
+        test_check "renamed file exists" test -f "$test_work/folder with spaces/renamed.txt"
+        test_check "unknown command returns 2" test_status 2 __unknown_test_command__
+        test_check "missing argument returns 1" test_status 1 newFile
+        test_check "wrong password returns 3" test_password_status 3 wrong-password clear
+        test_check "clear resets the temporary counter" test_clear_resets_counter
+
+        rm -rf -- "$test_dir"
+        trap - EXIT
+        printf 'Self-tests: %s passed, %s failed.\n' "$test_passed" "$test_failed"
+        [ "$test_failed" -eq 0 ] || status=1
         fi
         ;;
 
@@ -273,7 +315,7 @@ case "$action" in
         echo "Maintenance:"
         echo "  help                        Show this help"
         echo "  update                      Update duck from the repository"
-        echo "  test                        Small CPU benchmark (needs bc)"
+        echo "  test                        Run development self-tests in a temporary directory"
         echo "  devlop                      Who develops Duckminal"
         echo
         echo "For fun:"

@@ -19,6 +19,7 @@ Changes since 1.2.0:
 - `clear` reliably resets the counter to 0.
 - Bash/Zsh/Fish integration now supports `goTo` and `home`.
 - Configuration writes are checked and saved atomically.
+- `duck test` runs development self-tests in a temporary directory: Bash syntax, file/folder operations with spaces, and expected error/password exit codes. It cleans up after itself and does not need `bc`.
 
 ## Previous release: 1.2.0
 
@@ -138,7 +139,7 @@ If you type a command that doesn't exist, `duck` tells you so, shows your counte
 | `duck help` | List every command |
 | `duck version` | Show the version of Duckminal |
 | `duck update` | Download the latest `duck` from the repository (`DUCK_URL` to change the source) and replace the installed one. The file is checked first (bash script, valid syntax); if anything fails, nothing is changed. Your counter and your duckPassword are kept. |
-| `duck test` | A small CPU benchmark: runs 1,000,000 random-number computations and prints how long it took. Needs `bc` (the timer uses `date`, or `perl` when `date` has no nanoseconds). |
+| `duck test` | Run development self-tests for syntax, file operations, argument handling and error codes. Tests use a temporary directory, clean it up, and do not need `bc`. |
 
 ### For fun
 
@@ -174,7 +175,6 @@ curl -fsSL https://raw.githubusercontent.com/Hachi-web/Duckminal/main/install.sh
 
 - `bash`
 - standard Unix tools (`mkdir`, `touch`, `mv`, `rm`, `ls`, `date`, `grep`)
-- `bc` only for `duck test` (`perl` is optional)
 - macOS or Linux
 
 ## Contributing
