@@ -1,5 +1,7 @@
 # 🦆 Duckminal v1.2.1
 
+Copilote is used for repare bug and only for this.
+
 The README.md and install.sh files were written by an AI because the developer doesn't know how to write them.
 
 A tiny terminal toolbox where every command ends with a **duck**.
