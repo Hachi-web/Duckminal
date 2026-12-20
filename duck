@@ -3,7 +3,7 @@
 status=0
 CONFIG_DIR="$HOME/.config/duckminal"
 ENV_FILE="$CONFIG_DIR/.env"
-VERSION="1.2.0"
+VERSION="1.2.1"
 
 duckPasswordIfNotExist() {
     echo "Enter the duckPassword (default: password):"
@@ -14,11 +14,23 @@ duckPasswordIfNotExist() {
 }
 
 if [ ! -f "$ENV_FILE" ]; then
+    mkdir -p "$CONFIG_DIR" || {
+        echo "Cannot create $CONFIG_DIR" >&2
+        exit 1
+    }
     duckPasswordIfNotExist
-    printf 'DUCKDUCKUSE=0\nDUCKPASSWORD=%q\n' "$inputPassword" > "$ENV_FILE"
+    printf 'DUCKDUCKUSE=0\nDUCKPASSWORD=%q\n' "$inputPassword" > "$ENV_FILE" \
+        || { echo "Cannot write $ENV_FILE" >&2; exit 1; }
 fi
 
-set -a && source "$ENV_FILE" && set +a
+set -a
+source "$ENV_FILE" || { echo "Cannot read $ENV_FILE" >&2; exit 1; }
+set +a
+
+if [[ ! "${DUCKDUCKUSE:-}" =~ ^[0-9]+$ ]]; then
+    echo "Invalid DUCKDUCKUSE in $ENV_FILE; resetting it to 0." >&2
+    DUCKDUCKUSE=0
+fi
 
 getDateFloat() {
     if date +%N 2>/dev/null | grep -q '^[0-9]'; then
@@ -34,7 +46,15 @@ getDateFloat() {
 
 
 saveEnv() {
-    printf 'DUCKDUCKUSE=%s\nDUCKPASSWORD=%q\n' "$duckDuckUse" "$duckPassword" > "$ENV_FILE"
+    mkdir -p "$CONFIG_DIR" || return 1
+    local tmp
+    tmp="$(mktemp "$CONFIG_DIR/.env.XXXXXX")" || return 1
+    if ! printf 'DUCKDUCKUSE=%s\nDUCKPASSWORD=%q\n' "$duckDuckUse" "$duckPassword" > "$tmp"; then
+        rm -f "$tmp"
+        return 1
+    fi
+    chmod 600 "$tmp" || { rm -f "$tmp"; return 1; }
+    mv -f "$tmp" "$ENV_FILE" || { rm -f "$tmp"; return 1; }
 }
 
 changeDir() {
@@ -43,6 +63,7 @@ changeDir() {
     else
         echo "duck can't change your terminal's folder without the shell integration."
         echo "Open a new terminal, or run ./install.sh again."
+        status=1
     fi
 }
 
@@ -54,46 +75,56 @@ run() {
     fi
 }
 
-action="$1"
+if [ $# -eq 0 ]; then
+    echo "No command provided."
+    echo "Run 'duck help' to see the available commands."
+    status=2
+    action=""
+else
+    action="$1"
+fi
 duckPassword=${DUCKPASSWORD-password}
 duckDuckUse=$DUCKDUCKUSE
 shift
 
 case "$action" in
     newFolder)
-        run mkdir "$*"
+        if [ $# -eq 1 ]; then run mkdir -- "$1"; else echo "Usage: duck newFolder <name>"; status=1; fi
         ;;
     newFile)
-        run touch "$*"
+        if [ $# -eq 1 ]; then run touch -- "$1"; else echo "Usage: duck newFile <name>"; status=1; fi
         ;;
     date)
         run date
         ;;
     moveFs)
-        run mv "$1" "$2"
+        if [ $# -eq 2 ]; then run mv -- "$1" "$2"; else echo "Usage: duck moveFs <source> <destination>"; status=1; fi
         ;;
     deleteFile)
-        run    rm -i "$*"
+        if [ $# -eq 1 ]; then run rm -i -- "$1"; else echo "Usage: duck deleteFile <file>"; status=1; fi
         ;;
     deleteFolder)
-        run rm -r -i "$*"
+        if [ $# -eq 1 ]; then run rm -r -i -- "$1"; else echo "Usage: duck deleteFolder <folder>"; status=1; fi
         ;;
     renameFs)
-        run mv "$1" "$2"
+        if [ $# -eq 2 ]; then run mv -- "$1" "$2"; else echo "Usage: duck renameFs <old> <new>"; status=1; fi
         ;;
      goTo)
-        run cd "$*"
-        if [ -d "$*" ]; then
-            changeDir "$(cd -- "$*" && pwd)"
+        if [ $# -ne 1 ]; then
+            echo "Usage: duck goTo <folder>"
+            status=1
+        elif [ -d "$1" ]; then
+            changeDir "$(cd -- "$1" && pwd)"
         else
-            echo "No such folder: $*"
+            echo "No such folder: $1"
+            status=1
         fi
          ;;
      home)
         run changeDir "$HOME"
         ;;
     getDateFs)
-        run date -r "$*" "+%Y-%m-%d %H:%M:%S"
+        if [ $# -eq 1 ]; then run date -r -- "$1" "+%Y-%m-%d %H:%M:%S"; else echo "Usage: duck getDateFs <file>"; status=1; fi
         ;;
     getFs)
         run ls -p | grep -v /
@@ -168,6 +199,10 @@ case "$action" in
         ;;
 
     test)
+        if ! command -v bc >/dev/null 2>&1; then
+            echo "The 'bc' command is required for duck test."
+            status=1
+        else
         echo "Starting test... " 
         startTime=$(getDateFloat)
         for i in {1..1000000}; do
@@ -176,15 +211,17 @@ case "$action" in
         endTime=$(getDateFloat)
         elapsedTime=$(echo "$endTime - $startTime" | bc)
         echo "Test completed in $elapsedTime seconds."
+        fi
         ;;
 
     clear)
         echo "What is the duckPassword ?"
         read newDuckPassword
         if [ "$newDuckPassword" == "$duckPassword" ]; then
-            duckDuckUse=-1
+            duckDuckUse=0
         else
             echo "Not good password"
+            status=3
         fi
         ;;
     
@@ -198,6 +235,7 @@ case "$action" in
             echo "duckPassword changed successfully"
         else
             echo "Not good password"
+            status=3
         fi
         ;;
 
@@ -286,15 +324,21 @@ case "$action" in
         ;;
 
 
+    "")
+        ;;
+
     *)
 
         echo "No command found : $action"
         echo "your duckDuckUse is : $duckDuckUse"
         echo "VERSION=$VERSION"
+        status=2
         ;;
 
 esac
 echo duck
-duckDuckUse=$((duckDuckUse + 1))
-saveEnv
+if { [ "$status" -eq 0 ] || [ "$status" -eq 2 ]; } && [ "$action" != "clear" ] && [ "$action" != "" ]; then
+    duckDuckUse=$((duckDuckUse + 1))
+fi
+saveEnv || status=1
 exit "$status"

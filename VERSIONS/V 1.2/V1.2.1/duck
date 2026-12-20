@@ -1,0 +1,344 @@
+#!/usr/bin/env bash
+
+status=0
+CONFIG_DIR="$HOME/.config/duckminal"
+ENV_FILE="$CONFIG_DIR/.env"
+VERSION="1.2.1"
+
+duckPasswordIfNotExist() {
+    echo "Enter the duckPassword (default: password):"
+    read -r inputPassword
+    if [ -z "$inputPassword" ]; then
+        inputPassword="password"
+    fi
+}
+
+if [ ! -f "$ENV_FILE" ]; then
+    mkdir -p "$CONFIG_DIR" || {
+        echo "Cannot create $CONFIG_DIR" >&2
+        exit 1
+    }
+    duckPasswordIfNotExist
+    printf 'DUCKDUCKUSE=0\nDUCKPASSWORD=%q\n' "$inputPassword" > "$ENV_FILE" \
+        || { echo "Cannot write $ENV_FILE" >&2; exit 1; }
+fi
+
+set -a
+source "$ENV_FILE" || { echo "Cannot read $ENV_FILE" >&2; exit 1; }
+set +a
+
+if [[ ! "${DUCKDUCKUSE:-}" =~ ^[0-9]+$ ]]; then
+    echo "Invalid DUCKDUCKUSE in $ENV_FILE; resetting it to 0." >&2
+    DUCKDUCKUSE=0
+fi
+
+getDateFloat() {
+    if date +%N 2>/dev/null | grep -q '^[0-9]'; then
+        date +%s.%N
+    elif command -v perl >/dev/null 2>&1; then
+        perl -MTime::HiRes=time -e 'printf "%.6f\n", time'
+    else
+        date +%s
+    fi
+}
+
+
+
+
+saveEnv() {
+    mkdir -p "$CONFIG_DIR" || return 1
+    local tmp
+    tmp="$(mktemp "$CONFIG_DIR/.env.XXXXXX")" || return 1
+    if ! printf 'DUCKDUCKUSE=%s\nDUCKPASSWORD=%q\n' "$duckDuckUse" "$duckPassword" > "$tmp"; then
+        rm -f "$tmp"
+        return 1
+    fi
+    chmod 600 "$tmp" || { rm -f "$tmp"; return 1; }
+    mv -f "$tmp" "$ENV_FILE" || { rm -f "$tmp"; return 1; }
+}
+
+changeDir() {
+    if [ -n "$DUCK_CD_FILE" ]; then
+        printf '%s\n' "$1" >> "$DUCK_CD_FILE"
+    else
+        echo "duck can't change your terminal's folder without the shell integration."
+        echo "Open a new terminal, or run ./install.sh again."
+        status=1
+    fi
+}
+
+status=0
+
+run() {
+    if ! "$@"; then
+        status=1
+    fi
+}
+
+if [ $# -eq 0 ]; then
+    echo "No command provided."
+    echo "Run 'duck help' to see the available commands."
+    status=2
+    action=""
+else
+    action="$1"
+fi
+duckPassword=${DUCKPASSWORD-password}
+duckDuckUse=$DUCKDUCKUSE
+shift
+
+case "$action" in
+    newFolder)
+        if [ $# -eq 1 ]; then run mkdir -- "$1"; else echo "Usage: duck newFolder <name>"; status=1; fi
+        ;;
+    newFile)
+        if [ $# -eq 1 ]; then run touch -- "$1"; else echo "Usage: duck newFile <name>"; status=1; fi
+        ;;
+    date)
+        run date
+        ;;
+    moveFs)
+        if [ $# -eq 2 ]; then run mv -- "$1" "$2"; else echo "Usage: duck moveFs <source> <destination>"; status=1; fi
+        ;;
+    deleteFile)
+        if [ $# -eq 1 ]; then run rm -i -- "$1"; else echo "Usage: duck deleteFile <file>"; status=1; fi
+        ;;
+    deleteFolder)
+        if [ $# -eq 1 ]; then run rm -r -i -- "$1"; else echo "Usage: duck deleteFolder <folder>"; status=1; fi
+        ;;
+    renameFs)
+        if [ $# -eq 2 ]; then run mv -- "$1" "$2"; else echo "Usage: duck renameFs <old> <new>"; status=1; fi
+        ;;
+     goTo)
+        if [ $# -ne 1 ]; then
+            echo "Usage: duck goTo <folder>"
+            status=1
+        elif [ -d "$1" ]; then
+            changeDir "$(cd -- "$1" && pwd)"
+        else
+            echo "No such folder: $1"
+            status=1
+        fi
+         ;;
+     home)
+        run changeDir "$HOME"
+        ;;
+    getDateFs)
+        if [ $# -eq 1 ]; then run date -r -- "$1" "+%Y-%m-%d %H:%M:%S"; else echo "Usage: duck getDateFs <file>"; status=1; fi
+        ;;
+    getFs)
+        run ls -p | grep -v /
+        ;;
+    contributions)
+        echo "Contributions: "
+        echo "  - Grégoire Leguay"
+        echo "  - report issues in github please"
+        echo "  - Not made by Chuck Norris, but he would have done it better"
+        echo "  - Not made by DuckDuckGo, but it is a good search engine"
+        echo "  - absolutely not made by a duck sorry"
+        ;;
+    venerate)
+        echo "  - Grégoire Leguay"
+        echo "  - King of Ducks"
+        echo "  - Gods of Ducks"
+        echo "  - Duck Duck Goose"
+        echo "  - DuckDuckGo"
+        echo "  - DuckTales"
+        echo "  - Duck Hunt"
+        echo "  - Duck Sauce"
+        echo "  - Duck Dynasty"
+        echo "  - Duck Dodgers"
+        echo "  - Duck Soup"
+        echo "  - Duck and Cover"
+        echo "  - Duckally spies"
+        echo "  - Duckling"
+        echo "  - Ducky clicker"
+        echo "  - and all of duckLady, DuckBaby, DuckSenior, DuckMan and DuckSuperman"
+        echo "Contact us : canardteamdev@gmail.com"
+        ;;
+    duck)
+        echo "why do you write two times duck (but the Ducknasty always win)"
+        echo more Ducks
+        ;;
+    duckDuckGame)
+        echo "Welcome to Duck Duck Game"
+        sleep 1.5
+        echo "You have to choose between Duck, Qwack and Goose"
+        sleep 2
+        echo "If you choose the same as the computer, you win"
+        sleep 2
+        echo "If you choose different, you lose"
+        sleep 1.5
+        echo "Choose your option (duck, qwack, goose):"
+        read user_choice
+        computer_choice=$(( RANDOM % 3 ))
+        case $computer_choice in
+            0)
+                computer_choice="duck"
+                    ;;
+            1)
+                computer_choice="qwack"
+                    ;;
+            2)
+                computer_choice="goose"
+                    ;;
+        esac
+        echo "Computer chose: $computer_choice"
+        sleep 1
+        if [ "$user_choice" == "$computer_choice" ]; then
+            echo "You win!"
+            sleep 1
+        else
+            echo "You lose!"
+            sleep 1
+        fi
+        ;;
+
+    duckDuckUse)
+        echo "Your duckDuckUse is : $duckDuckUse"
+        ;;
+
+    test)
+        if ! command -v bc >/dev/null 2>&1; then
+            echo "The 'bc' command is required for duck test."
+            status=1
+        else
+        echo "Starting test... " 
+        startTime=$(getDateFloat)
+        for i in {1..1000000}; do
+            result=$(( RANDOM + RANDOM * RANDOM / (RANDOM + 1) ))
+        done
+        endTime=$(getDateFloat)
+        elapsedTime=$(echo "$endTime - $startTime" | bc)
+        echo "Test completed in $elapsedTime seconds."
+        fi
+        ;;
+
+    clear)
+        echo "What is the duckPassword ?"
+        read newDuckPassword
+        if [ "$newDuckPassword" == "$duckPassword" ]; then
+            duckDuckUse=0
+        else
+            echo "Not good password"
+            status=3
+        fi
+        ;;
+    
+    changePassword)
+        echo "What is the old duckPassword ?"
+        read oldDuckPassword
+        if [ "$oldDuckPassword" == "$duckPassword" ]; then
+            echo "What is the new duckPassword ?"
+            read newDuckPassword
+            duckPassword="$newDuckPassword"
+            echo "duckPassword changed successfully"
+        else
+            echo "Not good password"
+            status=3
+        fi
+        ;;
+
+    devlop)
+        echo "developpement made by Grégoire Leguay"
+        echo "Contact us : canardteamdev@gmail.com"
+        echo "Or by github : Hachi-web"
+        ;;
+    
+    version)
+        echo "VERSION= $VERSION"
+        ;;
+    
+    help)
+        echo "Duckminal v$VERSION - usage: duck <command> [arguments]"
+        echo
+        echo "Files and folders:"
+        echo "  newFolder <name>            Create a folder"
+        echo "  newFile <name>              Create an empty file"
+        echo "  moveFs <source> <dest>      Move a file or folder"
+        echo "  renameFs <old> <new>        Rename a file or folder"
+        echo "  deleteFile <file>           Delete a file (asks for confirmation)"
+        echo "  deleteFolder <folder>       Delete a folder (asks for confirmation)"
+        echo "  getFs                       List the files of the current directory"
+        echo "  getDateFs <file>            Last modification date of a file"
+        echo "  date                        Show the current date"
+        echo "  goTo <folder>               Go to a folder"
+        echo "  home                        Go to your home folder"
+        echo
+        echo "Counter and password:"
+        echo "  duckDuckUse                 Show the usage counter"
+        echo "  clear                       Reset the counter (needs the duckPassword)"
+        echo "  changePassword              Change the duckPassword"
+        echo
+        echo "Maintenance:"
+        echo "  help                        Show this help"
+        echo "  update                      Update duck from the repository"
+        echo "  test                        Small CPU benchmark (needs bc)"
+        echo "  devlop                      Who develops Duckminal"
+        echo
+        echo "For fun:"
+        echo "  duckDuckGame                Duck, Qwack or Goose"
+        echo "  duck                        Why do you write two times duck?"
+        echo "  venerate                    Pay respect to the great ducks"
+        echo "  contributions               Who made this (and who didn't)"
+        ;;
+
+    update)
+        updateUrl="${DUCK_URL:-https://raw.githubusercontent.com/Hachi-web/Duckminal/main/duck}"
+        selfPath="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/$(basename -- "${BASH_SOURCE[0]}")"
+        if [ ! -w "$(dirname -- "$selfPath")" ]; then
+            echo "Can't write in $(dirname -- "$selfPath"): update aborted."
+            status=1
+        else
+            updateTmp="$(mktemp "$(dirname -- "$selfPath")/.duck.XXXXXX")"
+            echo "Checking $updateUrl"
+            if command -v curl >/dev/null 2>&1; then
+                curl -fsSL "$updateUrl" -o "$updateTmp"
+            elif command -v wget >/dev/null 2>&1; then
+                wget -qO "$updateTmp" "$updateUrl"
+            else
+                echo "Neither curl nor wget is available."
+                false
+            fi
+            if [ $? -ne 0 ] || [ ! -s "$updateTmp" ]; then
+                echo "Download failed: nothing was changed."
+                rm -f "$updateTmp"
+                status=1
+            elif ! head -n 1 "$updateTmp" | grep -q '^#!.*bash' || ! bash -n "$updateTmp" 2>/dev/null; then
+                echo "The downloaded file is not a valid duck script: nothing was changed."
+                rm -f "$updateTmp"
+                status=1
+            else
+                newVersion="$(grep -m1 '^VERSION=' "$updateTmp" | cut -d'"' -f2)"
+                if cmp -s "$updateTmp" "$selfPath"; then
+                    echo "Already up to date (v$VERSION)."
+                    rm -f "$updateTmp"
+                else
+                    chmod 755 "$updateTmp"
+                    mv -f "$updateTmp" "$selfPath"
+                    echo "Updated: v$VERSION -> v${newVersion:-?}"
+                    echo "Your counter and your duckPassword were kept."
+                fi
+            fi
+        fi
+        ;;
+
+
+    "")
+        ;;
+
+    *)
+
+        echo "No command found : $action"
+        echo "your duckDuckUse is : $duckDuckUse"
+        echo "VERSION=$VERSION"
+        status=2
+        ;;
+
+esac
+echo duck
+if { [ "$status" -eq 0 ] || [ "$status" -eq 2 ]; } && [ "$action" != "clear" ] && [ "$action" != "" ]; then
+    duckDuckUse=$((duckDuckUse + 1))
+fi
+saveEnv || status=1
+exit "$status"

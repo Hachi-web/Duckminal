@@ -14,6 +14,7 @@ set -euo pipefail
 
 APP="duck"
 MARKER="# added by the duckminal installer"
+MARKER_END="# end of the duckminal installer block"
 MODIFY_PATH=1
 UNINSTALL=0
 PURGE=0
@@ -120,26 +121,71 @@ in_path() {
 }
 
 add_to_path() {
-    local rc shown line
+    local rc shown tmp
     rc="$(detect_rc)"
-
-    if [ -f "$rc" ] && grep -qF "$MARKER" "$rc"; then
-        return 0
-    fi
 
     # Keep the config portable: write $HOME instead of the absolute path.
     shown="${INSTALL_DIR/#"$HOME"/\$HOME}"
-    if [ "$(basename "$rc")" = "config.fish" ]; then
-        line="fish_add_path \"$shown\""
-    else
-        line="export PATH=\"$shown:\$PATH\""
-    fi
 
     mkdir -p "$(dirname "$rc")"
-    {
-        printf '\n%s\n' "$MARKER"
-        printf '%s\n' "$line"
-    } >> "$rc"
+
+    if [ -f "$rc" ] && grep -qF "$MARKER" "$rc"; then
+        tmp="$(mktemp)"
+        if grep -qF "$MARKER_END" "$rc"; then
+            awk -v m="$MARKER" -v e="$MARKER_END" '
+                $0 == m { inside=1; next }
+                inside && $0 == e { inside=0; next }
+                !inside { print }
+            ' "$rc" > "$tmp"
+        else
+            awk -v m="$MARKER" 'skip { skip=0; next } $0 == m { skip=1; next } { print }' "$rc" > "$tmp"
+        fi
+        cat "$tmp" > "$rc"
+        rm -f "$tmp"
+    fi
+
+    if [ "$(basename "$rc")" = "config.fish" ]; then
+        {
+            printf '\n%s\n' "$MARKER"
+            printf 'fish_add_path "%s"\n' "$shown"
+            printf 'set -gx DUCK_EXEC "%s/duck"\n' "$shown"
+            cat <<'EOF_FISH'
+function duck
+    set cd_file (mktemp)
+    env DUCK_CD_FILE="$cd_file" "$DUCK_EXEC" $argv
+    set duck_status $status
+    if test -s "$cd_file"
+        set duck_dir (tail -n 1 "$cd_file")
+        builtin cd "$duck_dir"; or set duck_status 1
+    end
+    rm -f "$cd_file"
+    return $duck_status
+end
+EOF_FISH
+            printf '%s\n' "$MARKER_END"
+        } >> "$rc"
+    else
+        {
+            printf '\n%s\n' "$MARKER"
+            printf 'export PATH="%s:$PATH"\n' "$shown"
+            printf 'DUCK_EXEC="%s/duck"\n' "$shown"
+            cat <<'EOF_SH'
+duck() {
+    local cd_file duck_status duck_dir
+    cd_file="$(mktemp)" || return 1
+    DUCK_CD_FILE="$cd_file" "$DUCK_EXEC" "$@"
+    duck_status=$?
+    duck_dir="$(tail -n 1 "$cd_file" 2>/dev/null)"
+    if [ -n "$duck_dir" ]; then
+        builtin cd -- "$duck_dir" || duck_status=1
+    fi
+    rm -f "$cd_file"
+    return "$duck_status"
+}
+EOF_SH
+            printf '%s\n' "$MARKER_END"
+        } >> "$rc"
+    fi
     info "added $INSTALL_DIR to your PATH in $rc"
 }
 
@@ -149,8 +195,15 @@ remove_from_path() {
              "$HOME/.profile" "$HOME/.config/fish/config.fish"; do
         if [ -f "$f" ] && grep -qF "$MARKER" "$f"; then
             tmp="$(mktemp)"
-            # drop the marker line and the line right after it
-            awk -v m="$MARKER" 'skip { skip = 0; next } $0 == m { skip = 1; next } { print }' "$f" > "$tmp"
+            if grep -qF "$MARKER_END" "$f"; then
+                awk -v m="$MARKER" -v e="$MARKER_END" '
+                    $0 == m { inside=1; next }
+                    inside && $0 == e { inside=0; next }
+                    !inside { print }
+                ' "$f" > "$tmp"
+            else
+                awk -v m="$MARKER" 'skip { skip=0; next } $0 == m { skip=1; next } { print }' "$f" > "$tmp"
+            fi
             cat "$tmp" > "$f"
             rm -f "$tmp"
             info "cleaned PATH entry in $f"

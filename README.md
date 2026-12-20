@@ -1,4 +1,4 @@
-# 🦆 Duckminal v1.2.0
+# 🦆 Duckminal v1.2.1
 
 The README.md and install.sh files were written by an AI because the developer doesn't know how to write them.
 
@@ -10,7 +10,17 @@ Create files and folders, move things around, play a game of Duck Duck Goose, an
 
 Project page: [github.com/Hachi-web/Duckminal](https://github.com/Hachi-web/Duckminal)
 
-## What's new in 1.2.0
+## What's new in 1.2.1
+
+Changes since 1.2.0:
+
+- Shell argument handling is safer for names containing spaces.
+- Invalid counters and missing commands now produce clear errors and exit codes.
+- `clear` reliably resets the counter to 0.
+- Bash/Zsh/Fish integration now supports `goTo` and `home`.
+- Configuration writes are checked and saved atomically.
+
+## Previous release: 1.2.0
 
 Changes since 1.1.3:
 
