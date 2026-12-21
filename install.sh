@@ -121,11 +121,13 @@ in_path() {
 }
 
 add_to_path() {
-    local rc shown tmp
+    local rc shown tmp add_path
     rc="$(detect_rc)"
 
     # Keep the config portable: write $HOME instead of the absolute path.
     shown="${INSTALL_DIR/#"$HOME"/\$HOME}"
+    add_path=1
+    in_path && add_path=0
 
     mkdir -p "$(dirname "$rc")"
 
@@ -147,7 +149,9 @@ add_to_path() {
     if [ "$(basename "$rc")" = "config.fish" ]; then
         {
             printf '\n%s\n' "$MARKER"
-            printf 'fish_add_path "%s"\n' "$shown"
+            if [ "$add_path" -eq 1 ]; then
+                printf 'fish_add_path "%s"\n' "$shown"
+            fi
             printf 'set -gx DUCK_EXEC "%s/duck"\n' "$shown"
             cat <<'EOF_FISH'
 function duck
@@ -167,7 +171,9 @@ EOF_FISH
     else
         {
             printf '\n%s\n' "$MARKER"
-            printf 'export PATH="%s:$PATH"\n' "$shown"
+            if [ "$add_path" -eq 1 ]; then
+                printf 'export PATH="%s:$PATH"\n' "$shown"
+            fi
             printf 'DUCK_EXEC="%s/duck"\n' "$shown"
             cat <<'EOF_SH'
 duck() {
@@ -265,12 +271,10 @@ do_install() {
         info "kept existing config $ENV_FILE"
     fi
 
-    if ! in_path; then
-        if [ "$MODIFY_PATH" -eq 1 ]; then
-            add_to_path
-        else
-            warn "$INSTALL_DIR is not in your PATH"
-        fi
+    if [ "$MODIFY_PATH" -eq 1 ]; then
+        add_to_path
+    elif ! in_path; then
+        warn "$INSTALL_DIR is not in your PATH"
     fi
 
     # Warn if another `duck` would shadow ours.

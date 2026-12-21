@@ -3,7 +3,7 @@
 status=0
 CONFIG_DIR="$HOME/.config/duckminal"
 ENV_FILE="$CONFIG_DIR/.env"
-VERSION="1.2.1"
+VERSION="1.3.0"
 
 duckPasswordIfNotExist() {
     echo "Enter the duckPassword (default: password):"
@@ -31,6 +31,19 @@ if [[ ! "${DUCKDUCKUSE:-}" =~ ^[0-9]+$ ]]; then
     echo "Invalid DUCKDUCKUSE in $ENV_FILE; resetting it to 0." >&2
     DUCKDUCKUSE=0
 fi
+
+getDateFloat() {
+    if date +%N 2>/dev/null | grep -q '^[0-9]'; then
+        date +%s.%N
+    elif command -v perl >/dev/null 2>&1; then
+        perl -MTime::HiRes=time -e 'printf "%.6f\n", time'
+    else
+        date +%s
+    fi
+}
+
+
+
 
 saveEnv() {
     mkdir -p "$CONFIG_DIR" || return 1
@@ -255,7 +268,6 @@ case "$action" in
         [ "$test_failed" -eq 0 ] || status=1
         fi
         ;;
-
     clear)
         echo "What is the duckPassword ?"
         read newDuckPassword
@@ -266,7 +278,7 @@ case "$action" in
             status=3
         fi
         ;;
-    
+
     changePassword)
         echo "What is the old duckPassword ?"
         read oldDuckPassword
@@ -286,11 +298,11 @@ case "$action" in
         echo "Contact us : canardteamdev@gmail.com"
         echo "Or by github : Hachi-web"
         ;;
-    
+
     version)
         echo "VERSION= $VERSION"
         ;;
-    
+
     help)
         echo "Duckminal v$VERSION - usage: duck <command> [arguments]"
         echo
@@ -315,7 +327,7 @@ case "$action" in
         echo "Maintenance:"
         echo "  help                        Show this help"
         echo "  update                      Update duck from the repository"
-        echo "  test                        Run development self-tests in a temporary directory"
+        echo "  test                        Small CPU benchmark (needs bc)"
         echo "  devlop                      Who develops Duckminal"
         echo
         echo "For fun:"
@@ -364,9 +376,33 @@ case "$action" in
             fi
         fi
         ;;
-
-
     "")
+        ;;
+
+    search)
+        if [ "$#" -eq 0 ]; then
+            echo "Usage: duck search <termes>" >&2
+            status=1
+        elif ! command -v python3 >/dev/null 2>&1; then
+            echo "duck search requires python3 to encode the search terms." >&2
+            status=1
+        else
+            query="$(python3 -c \
+                'import sys, urllib.parse; print(urllib.parse.urlencode({"q": " ".join(sys.argv[1:])}))' \
+                "$@")" || status=1
+
+            if [ "$status" -eq 0 ]; then
+                url="https://duckduckgo.com/?$query"
+                if command -v xdg-open >/dev/null 2>&1; then
+                    xdg-open "$url" >/dev/null 2>&1 || status=1
+                elif command -v open >/dev/null 2>&1; then
+                    open "$url" || status=1
+                else
+                    echo "No supported browser opener found (xdg-open or open)." >&2
+                    status=1
+                fi
+            fi
+        fi
         ;;
 
     *)
